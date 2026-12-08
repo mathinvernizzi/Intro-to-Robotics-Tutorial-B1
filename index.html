@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot Epson C3: pick and place, stacking y Jenga</title>
+<meta name="description" content="Programas SPEL+ para un brazo Epson C3 con vacío: pick and place, torre de bloques y fichas, y torre de Jenga.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--mesa:#d5e3e6;--papel:#f6fafb;--tinta:#12303a;--suave:#48636c;--linea:#a9c1c7;--rojo:#d2382f;--naranja:#ee8327;--amarillo:#f3c52f;--verde:#3c9a57;--azul:#2867b8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--papel);color:var(--tinta);font:400 1.0625rem/1.6 "Familjen Grotesk","Trebuchet MS",sans-serif}
+.w{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:#1c559d;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
+header{background:var(--mesa)}
+nav{display:flex;flex-wrap:wrap;gap:6px 24px;padding-top:20px}
+nav a{color:var(--tinta);font-weight:500}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:32px;padding-bottom:48px}
+h1{font-size:clamp(2.4rem,5.4vw,4.3rem);line-height:1.02;letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+h2{font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
+h3{font-size:1.2rem;margin:32px 0 8px}
+p,li{max-width:66ch}
+.hero p{font-size:1.2rem;margin:0 0 24px}
+#torre{display:block;width:100%;height:auto;max-height:540px}
+label{font-weight:700;display:block}
+input[type=range]{width:100%;accent-color:var(--azul);height:32px}
+.lect{font-variant-numeric:tabular-nums;margin:4px 0 0!important;font-size:1rem!important;min-height:3.2em}
+section{padding:64px 0}
+section+section{border-top:1px solid var(--linea)}
+.dos{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start}
+.dib{background:var(--mesa);padding:20px;border-radius:4px;margin:0}
+.dib svg{display:block;width:100%;height:auto}
+figcaption{font-size:.95rem;color:var(--suave);margin-top:12px}
+.t{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:1rem}
+th,td{text-align:left;padding:8px 16px 8px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+code{font-family:Consolas,Menlo,monospace;font-size:.9em}
+details{border-bottom:1px solid var(--linea)}
+summary{cursor:pointer;padding:12px 0;font-weight:700}
+.dl{margin:0 0 8px}
+pre{background:var(--tinta);color:#e6f0f2;padding:20px;margin:0 0 20px;overflow:auto;max-height:480px;border-radius:4px;font-size:.88rem;line-height:1.5}
+.nota{border-left:8px solid var(--amarillo);padding:4px 0 4px 16px}
+footer{background:var(--mesa);padding:32px 0}
+@media(max-width:800px){.hero,.dos{grid-template-columns:minmax(0,1fr);gap:28px}section{padding:44px 0}#torre{max-height:400px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<nav aria-label="Secciones"><a href="#pick-and-place">Pick and place</a><a href="#stacking">Stacking</a><a href="#jenga">Jenga</a><a href="#usar">Cómo usarlo</a></nav>
+<div class="hero">
+<div>
+<h1>Un brazo Epson C3 que ordena, apila y arma Jenga</h1>
+<p>Tres tareas hechas en SPEL+ con una herramienta de vacío. Aquí están los programas, los puntos y lo que hace falta para ejecutarlos.</p>
+<label for="n">Piezas colocadas en la torre</label>
+<input id="n" type="range" min="1" max="54" value="30">
+<p class="lect" id="lect" aria-live="polite"></p>
+</div>
+<svg id="torre" viewBox="-110 -300 220 400" role="img" aria-label="Torre de Jenga con las piezas en el orden en que las coloca el programa"></svg>
+</div></div></header>
+<main>
+<section id="pick-and-place"><div class="w">
+<h2>Pick and place</h2>
+<div class="dos"><div>
+<p>El robot mueve 3 tokens y después 3 blocks del alimentador a la bandeja. Entre medio suelta cada pieza en un fixture, la acomoda y la vuelve a tomar centrada.</p>
+<h3>Puntos que usa</h3>
+<div class="t"><table><tr><th>Punto</th><th>Local</th><th>Uso</th></tr>
+<tr><td><code>Retract_Safe</code></td><td>1</td><td>Posición segura</td></tr>
+<tr><td><code>Infeed_Token</code>, <code>Infeed_Block</code></td><td>1</td><td>Pieza de abajo de cada pila</td></tr>
+<tr><td><code>Align_Token</code>, <code>Align_Block</code></td><td>2</td><td>Estación de alineación</td></tr>
+<tr><td><code>Tray_Token</code>, <code>Tray_Block</code></td><td>3</td><td>Primer alojamiento de la bandeja</td></tr></table></div>
+<p><a href="pick-and-place/puntos.csv">Todos los puntos (CSV)</a></p>
+</div>
+<figure class="dib"><svg viewBox="0 0 400 190" role="img" aria-label="Alimentador, alineación y bandeja">
+<g fill="none" stroke="#12303a" stroke-width="2"><path d="M65 62C85 22 165 22 186 84"/><path d="M204 84C225 22 300 22 322 98"/></g>
+<path d="M180 78l7 12 5-13zM316 92l7 12 5-13z" fill="#12303a"/>
+<g fill="#12303a"><rect x="20" y="130" width="90" height="8"/><rect x="150" y="130" width="90" height="8"/><rect x="280" y="130" width="104" height="8"/><rect x="226" y="106" width="8" height="24"/></g>
+<g fill="#ee8327" stroke="#12303a"><rect x="42" y="112" width="46" height="18"/><rect x="42" y="94" width="46" height="18"/><rect x="42" y="76" width="46" height="18"/></g>
+<rect x="180" y="112" width="46" height="18" fill="#ee8327" stroke="#12303a"/>
+<g fill="#ee8327" stroke="#12303a"><rect x="286" y="116" width="26" height="14"/><rect x="319" y="116" width="26" height="14"/><rect x="352" y="116" width="26" height="14"/></g>
+<g font-size="16" font-family="inherit" text-anchor="middle" fill="#12303a"><text x="65" y="164">Alimentador</text><text x="195" y="164">Alineación</text><text x="332" y="164">Bandeja</text></g></svg>
+<figcaption>Cada pieza mide 6 mm de alto. Los alojamientos de la bandeja están a 30 mm uno del otro.</figcaption></figure></div>
+<details data-src="pick-and-place/Program.prg"><summary>Ver Program.prg</summary><p class="dl"><a href="pick-and-place/Program.prg" download>Descargar Program.prg</a></p><pre tabindex="0"><code></code></pre></details>
+</div></section>
+
+<section id="stacking"><div class="w">
+<h2>Stacking</h2>
+<div class="dos"><div>
+<p>El robot arma una torre alternando bloque y ficha hasta vaciar las dos pilas. Todo sale de cuatro puntos enseñados; las demás alturas las calcula el programa.</p>
+<h3>Puntos que hay que enseñar</h3>
+<div class="t"><table><tr><th>Punto</th><th>Dónde</th></tr>
+<tr><td>P0 <code>Retract_Safe</code></td><td>Reposo, alto y lejos de todo</td></tr>
+<tr><td>P10 <code>Bloque_Arriba</code></td><td>Bloque de arriba, pila llena</td></tr>
+<tr><td>P11 <code>Ficha_Arriba</code></td><td>Ficha de arriba, pila llena</td></tr>
+<tr><td>P12 <code>Torre_Base</code></td><td>Un bloque apoyado donde va la torre</td></tr></table></div>
+<p class="nota">Probado completo en el simulador: 12 piezas en 106 s con <code>Power Low</code>. Los valores de P10 a P12 son del simulador, así que hay que enseñarlos en el robot real.</p>
+<p><a href="stacking/puntos.csv">Todos los puntos (CSV)</a></p>
+</div>
+<figure class="dib"><svg id="pila" viewBox="0 0 400 270" role="img" aria-label="Pila de bloques, pila de fichas y torre alternada de 12 piezas"></svg>
+<figcaption>6 bloques y 6 fichas de 6 mm forman una torre de 72 mm.</figcaption></figure></div>
+<details data-src="stacking/Main.prg"><summary>Ver Main.prg</summary><p class="dl"><a href="stacking/Main.prg" download>Descargar Main.prg</a></p><pre tabindex="0"><code></code></pre></details>
+<details data-src="stacking/Stacking.prg"><summary>Ver Stacking.prg</summary><p class="dl"><a href="stacking/Stacking.prg" download>Descargar Stacking.prg</a></p><pre tabindex="0"><code></code></pre></details>
+<details data-src="stacking/Config.inc"><summary>Ver Config.inc</summary><p class="dl"><a href="stacking/Config.inc" download>Descargar Config.inc</a></p><pre tabindex="0"><code></code></pre></details>
+<p>La versión para el simulador está en <a href="stacking/simulador/Main.prg">Main.prg</a>, <a href="stacking/simulador/Stacking.prg">Stacking.prg</a> y <a href="stacking/simulador/Config.inc">Config.inc</a>.</p>
+</div></section>
+
+<section id="jenga"><div class="w">
+<h2>Jenga</h2>
+<div class="dos"><div>
+<h3 style="margin-top:0">Armar la torre</h3>
+<p>El robot toma cada pieza desde arriba, siempre igual, y la gira 90° en los niveles alternos. La variable <code>NumNiveles</code> define la altura: 18 niveles son 54 piezas y 270 mm.</p>
+<p>La pieza la puede poner un operador en el nozzle, o el robot puede tomar tres piezas puestas juntas.</p>
+<p class="nota">El archivo usa <code>Tool 8</code>, pero los puntos actuales son para <code>Tool 1</code>. Cambia esa línea antes de ejecutarlo con estos puntos.</p>
+</div><div>
+<h3 style="margin-top:0">Sacar piezas</h3>
+<p>Con el nozzle horizontal, el robot succiona la punta de la pieza central de los pisos 5, 6 y 7, tira en línea recta y la suelta lejos de la torre.</p>
+<p class="nota">Por ahora solo saca por el frente. Los pisos que van por la derecha se saltan hasta que se enseñe <code>Ori_Derecha</code>.</p>
+<p><a href="jenga/puntos.csv">Todos los puntos (CSV)</a></p>
+</div></div>
+<details data-src="jenga/armar-torre/Main.prg"><summary>Ver el programa que arma la torre</summary><p class="dl"><a href="jenga/armar-torre/Main.prg" download>Descargar Main.prg</a></p><pre tabindex="0"><code></code></pre></details>
+<details data-src="jenga/sacar-piezas/Main.prg"><summary>Ver el programa que saca piezas</summary><p class="dl"><a href="jenga/sacar-piezas/Main.prg" download>Descargar Main.prg</a></p><pre tabindex="0"><code></code></pre></details>
+<p>También hay una versión sin terminar que saca seis piezas y las pone arriba: <a href="jenga/experimental-jugar/Main.prg">Main.prg experimental</a>. Dio el error 4066 al poner el nozzle horizontal.</p>
+</div></section>
+
+<section id="usar"><div class="w">
+<h2>Cómo usarlo</h2>
+<div class="dos"><div>
+<ol>
+<li>Crea un proyecto en EPSON RC+ 5.0 y agrega los archivos <code>.prg</code> y <code>.inc</code> de la tarea.</li>
+<li>Define <code>Tool 1</code> con el TCP en la punta de la ventosa, y los Locals de tu celda.</li>
+<li>Enseña los puntos con <code>Tool 1</code> seleccionado. Los CSV sirven de referencia, no para otra celda.</li>
+<li>Comprueba que la salida 8 prende el vacío.</li>
+<li>Compila y haz la primera prueba en <code>Power Low</code>, despacio y con la mano en el paro de emergencia.</li>
+</ol></div><div>
+<h3 style="margin-top:0">Errores que aparecieron</h3>
+<div class="t"><table><tr><th>Error</th><th>Solución</th></tr>
+<tr><td>4066 con el nozzle horizontal</td><td>Enseñar el punto en la postura real, para que guarde la configuración de muñeca correcta</td></tr>
+<tr><td>1107 al usar <code>LJM</code></td><td>Quitar <code>LJM</code>: el firmware del controlador es más antiguo que RC+</td></tr>
+<tr><td>La punta queda de lado</td><td>Copiar U, V y W de <code>Retract_Safe</code> a los puntos de la torre</td></tr></table></div>
+</div></div></div></section>
+</main>
+<footer><div class="w">Epson C3 de 6 ejes, EPSON RC+ 5.4.7, lenguaje SPEL+.</div></footer>
+<script>
+// Misma geometría que Colocar_Pieza en jenga/armar-torre/Main.prg
+const C=[['#d2382f','#a82a23','#8c211b'],['#ee8327','#c66614','#a5530d'],['#f3c52f','#cfa217','#ae870d'],['#3c9a57','#2c7b43','#216335'],['#2867b8','#1d5093','#153f77']];
+const L=75,A=25,H=15,paso=25.5,svg=document.getElementById('torre'),n=document.getElementById('n'),lect=document.getElementById('lect');
+const p=(x,y,z)=>((x-y)*.866).toFixed(1)+','+((x+y)*.5-z).toFixed(1);
+const cara=(c,...v)=>`<polygon points="${v.join(' ')}" fill="${c}" stroke="#12303a" stroke-width=".6" stroke-linejoin="round"/>`;
+function caja(x,y,z,a,b,h,c){const X=x+a,Y=y+b,Z=z+h;return cara(c[1],p(x,Y,z),p(X,Y,z),p(X,Y,Z),p(x,Y,Z))+cara(c[2],p(X,y,z),p(X,Y,z),p(X,Y,Z),p(X,y,Z))+cara(c[0],p(x,y,Z),p(X,y,Z),p(X,Y,Z),p(x,Y,Z))}
+function dibujar(){
+ const k=+n.value;let s=caja(-12,-12,-6,100,100,6,['#f6fafb','#c3d4d8','#a9c1c7']);
+ for(let j=0;j<k;j++){const v=Math.floor(j/3),i=j%3,c=C[v%5];s+=v%2?caja(i*paso,0,v*H,A,L,H,c):caja(0,i*paso,v*H,L,A,H,c)}
+ svg.innerHTML=s;
+ const v=Math.floor((k-1)/3),i=(k-1)%3,x=v%2?A/2+i*paso:L/2,y=v%2?-L/2:-(A/2+i*paso);
+ lect.textContent=`Pieza ${k}, nivel ${v+1}: X ${x} mm, Y ${y} mm, Z ${(v+1)*H} mm, giro ${v%2?90:0}°. Son las coordenadas que calcula el programa.`;
+}
+n.addEventListener('input',dibujar);dibujar();
+let q='';const r=(x,y,w,c)=>q+=`<rect x="${x}" y="${y}" width="${w}" height="16" fill="${c}" stroke="#12303a"/>`;
+for(let i=0;i<6;i++){r(32,206-i*16,70,'#2867b8');r(146,206-i*16,48,'#f3c52f')}
+for(let i=0;i<12;i++)i%2?r(301,206-i*16,48,'#f3c52f'):r(290,206-i*16,70,'#2867b8');
+document.getElementById('pila').innerHTML=q+'<rect x="16" y="222" width="368" height="6" fill="#12303a"/><g font-size="16" text-anchor="middle" fill="#12303a"><text x="67" y="252">Bloques</text><text x="170" y="252">Fichas</text><text x="325" y="252">Torre</text></g>';
+// El código se lee de los mismos archivos del repositorio al abrir cada bloque
+document.querySelectorAll('details[data-src]').forEach(d=>d.addEventListener('toggle',async()=>{
+ const c=d.querySelector('code');if(!d.open||c.textContent)return;
+ try{const r=await fetch(d.dataset.src);if(!r.ok)throw 0;c.textContent=(await r.text()).replace(/\t/g,'    ')}
+ catch{c.textContent='No se pudo cargar el archivo. Usa el enlace de descarga.'}
+}));
+</script>
+</body></html>
